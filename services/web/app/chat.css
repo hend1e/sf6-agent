@@ -334,6 +334,68 @@
 .reportBox .plain {
   flex-shrink: 0;
 }
+.clipList {
+  border-block: 1px solid var(--line);
+  margin: 14px 0;
+}
+.clipEntry {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 13px 4px;
+  width: 100%;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.clipEntry small {
+  display: block;
+  margin-top: 3px;
+}
+.clipEntry svg,
+.clipEntry span:last-child,
+.clipControls button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.clipEntry:hover,
+.clipEntry[aria-expanded='true'] {
+  background: #1c2020;
+}
+.clipList > div + div {
+  border-top: 1px solid var(--line);
+}
+.clipPreview {
+  margin-bottom: 10px;
+  background: #1c2020;
+  border-radius: 0 0 9px 9px;
+  overflow: hidden;
+}
+.clipPreview video {
+  display: block;
+  width: 100%;
+  max-height: 44dvh;
+  aspect-ratio: 16/9;
+  background: #08090b;
+}
+.clipControls {
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  gap: 4px;
+}
+.clipControls small {
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+@media (max-width: 480px) {
+  .clipEntry {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .clipControls small {
+    flex-basis: 100%;
+  }
+}
 .reportNumbers {
   gap: 12%;
   margin: 15px 0;

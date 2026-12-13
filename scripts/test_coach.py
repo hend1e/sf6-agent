@@ -12,6 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "api")
 
 from app.agent import ReviewLimit, run_review
 from app.coaching import ground_answer, local_answer, metric
+from app.evidence import (
+    clip_for,
+    daily_report,
+    highlights,
+    preview_answer,
+    recording_report,
+)
 from app.expected_value import Simulation, calculate
 from app.review import ReviewRequest
 from app.training import progress_answer
@@ -52,6 +59,41 @@ class Scoring(unittest.TestCase):
             self.assertFalse(result["calibrated"])
         with self.assertRaises(ValidationError):
             Simulation(scenario="jump_in", choice="anti_air", weights=dict.fromkeys(weights, 0))
+
+
+class UploadEvidence(unittest.TestCase):
+    def recording(self, key, events):
+        meta = {"fps": 30, "duration": 20}
+        return {
+            "id": key,
+            "title": key,
+            "revision": 0,
+            "meta": meta,
+            "side": "P1",
+            "events": events,
+            "report": recording_report(events, meta),
+        }
+
+    def test_unconfirmed_candidates_are_ranked_and_not_scored(self):
+        motion = {**UNKNOWN, "frame": 125, "source": "motion", "rule_id": "exchange", "motion": 35}
+        drop = {**UNKNOWN, "frame": 120, "source": "hud", "rule_id": "defense", "bar_drop": 0.13}
+        events = [motion, drop, {**drop, "frame": 399, "bar_drop": 0.2}]
+        row = self.recording("upload", events)
+        self.assertIsNone(row["report"]["score"])
+        self.assertEqual([e["frame"] for e in highlights(events, 30)], [399, 120])
+        self.assertEqual(preview_answer(row, events)["kind"], "preview")
+        self.assertIn("疑似我方受击 2 处", row["report"]["summary"])
+
+    def test_clips_are_bounded_and_daily_report_prioritizes_marked_mistakes(self):
+        video = self.recording("first", [BAD, GOOD])
+        other = self.recording("second", [{**UNKNOWN, "rule_id": "offense", "source": "hud"}])
+        self.assertEqual(clip_for(video, {**GOOD, "frame": 0})["start"], 0)
+        self.assertEqual(clip_for(video, {**GOOD, "frame": 599})["end"], 20)
+        summary = daily_report([other, video])
+        self.assertEqual([c["recording_id"] for c in summary["clips"]], ["first", "second"])
+        self.assertIn("对空反应 1 次", summary["answer"])
+        self.assertEqual(daily_report([])["clips"], [])
+        self.assertEqual(self.recording("static", [])["report"]["highlights"], [])
 
 
 class ToolLoop(unittest.IsolatedAsyncioTestCase):

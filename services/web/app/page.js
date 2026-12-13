@@ -164,8 +164,20 @@ function Library({ videos, openUpload, refresh, notify }) {
                 {v.parent_task ? ' · 复测' : ''}
               </span>
               <div className="itemstat">
-                <b>{v.report ? score(v.report.score) : statuses[v.status]}</b>
-                <small>{v.report ? `决策合理率 · ${v.report.total} 处` : `进度 ${v.progress}%`}</small>
+                <b>
+                  {v.report
+                    ? v.report.scored
+                      ? score(v.report.score)
+                      : `${v.report.total} 处`
+                    : statuses[v.status]}
+                </b>
+                <small>
+                  {v.report
+                    ? v.report.scored
+                      ? `决策合理率 · ${v.report.scored} 处`
+                      : '待确认片段'
+                    : `进度 ${v.progress}%`}
+                </small>
               </div>
             </button>
             <button

@@ -18,6 +18,7 @@ from .auth import router as auth_router
 from .coaching import RULES, asks_unlucky, ground_answer, local_answer, requested_rule
 from .conversations import Message, respond
 from .conversations import router as conversations_router
+from .evidence import preview_answer
 from .expected_value import asks_ev, explain_simulation
 from .expected_value import router as ev_router
 from .review import Event, Evidence, ReviewRequest
@@ -250,6 +251,20 @@ async def analyze_recording(row, body: Question, recent=None):
             answer = await generate(request, timeout=65, training=training)
         except HTTPException as exc:
             reason = exc.detail
+    if answer is None and training is None and not any(e["decision"] != "unknown" for e in events):
+        candidates = events if events or body.focus or parent else row["events"]
+        visual = [
+            e for e in candidates if e["decision"] == "unknown" and e.get("source") in ("hud", "motion")
+        ]
+        if visual:
+            answer = preview_answer(row, visual)
+            if not events:
+                answer["answer"] = (
+                    "这局还没有对应类型的标记，下面是可以先核对的画面线索。" + answer["answer"]
+                )
+        elif not row["events"]:
+            answer = local_answer(body.question, [])
+            answer["answer"] = row["report"]["summary"]
     if training is not None:
         answer = progress_answer(training, answer)
         answer["training"] = training

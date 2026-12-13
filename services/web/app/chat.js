@@ -12,6 +12,8 @@ import {
   MessageSquare,
   PanelLeft,
   Play,
+  Repeat2,
+  RotateCcw,
   Plus,
   TrendingUp,
   Upload,
@@ -47,7 +49,118 @@ function Replay({ item, onClick }) {
   );
 }
 
-function Turn({ turn, tasks, rules, videos, go, refresh, notify, choose }) {
+function ClipPlayer({ clip, go, close }) {
+  const player = useRef(null);
+  const [loop, setLoop] = useState(false);
+  const [problem, setProblem] = useState('');
+  function replay() {
+    const node = player.current;
+    node.currentTime = clip.start;
+    node.play().catch((err) => {
+      if (err.name !== 'AbortError') setProblem('请点播放器的播放按钮继续。');
+    });
+  }
+  useEffect(() => {
+    const node = player.current;
+    let handle;
+    function checkBounds() {
+      if (node.seeking || node.paused) return;
+      if (node.currentTime < clip.start || (loop && node.currentTime >= clip.end)) {
+        node.currentTime = clip.start;
+      } else if (node.currentTime >= clip.end) {
+        node.pause();
+        node.currentTime = clip.end;
+      }
+    }
+    function checkFrame() {
+      checkBounds();
+      if (!node.paused) handle = requestAnimationFrame(checkFrame);
+    }
+    function startChecking() {
+      cancelAnimationFrame(handle);
+      handle = requestAnimationFrame(checkFrame);
+    }
+    node.addEventListener('play', startChecking);
+    node.addEventListener('timeupdate', checkBounds);
+    if (!node.paused) startChecking();
+    return () => {
+      cancelAnimationFrame(handle);
+      node.removeEventListener('play', startChecking);
+      node.removeEventListener('timeupdate', checkBounds);
+    };
+  }, [clip, loop]);
+  return (
+    <section className="clipPreview">
+      <video
+        ref={player}
+        playsInline
+        muted
+        controls
+        preload="metadata"
+        src={apiRoot + '/videos/' + clip.recording_id + '/media/play'}
+        aria-label={'原录像片段 · ' + clip.title}
+        onLoadedMetadata={replay}
+        onEnded={() => {
+          if (loop) replay();
+        }}
+        onPlay={(e) => {
+          setProblem('');
+          const node = e.currentTarget;
+          if (node.currentTime >= clip.end || node.currentTime < clip.start)
+            node.currentTime = clip.start;
+        }}
+        onError={() => setProblem('原录像加载失败，请重新打开复盘台。')}
+      />
+      {problem && <p className="warning">{problem}</p>}
+      <div className="row clipControls">
+        <small>
+          {time(clip.start, true)} – {time(clip.end, true)}
+        </small>
+        <button className="icon" aria-label="重新播放片段" title="重新播放" onClick={replay}>
+          <RotateCcw size={15} />
+        </button>
+        <button
+          className="icon"
+          aria-label="循环播放片段"
+          title="循环播放"
+          aria-pressed={loop}
+          onClick={() => {
+            setLoop(!loop);
+            if (!loop && player.current.paused) replay();
+          }}
+        >
+          <Repeat2 size={16} />
+        </button>
+        <select
+          aria-label="片段倍速"
+          className="mode"
+          defaultValue="1"
+          onChange={(e) => {
+            player.current.playbackRate = Number(e.target.value);
+          }}
+        >
+          {[0.25, 0.5, 1, 1.5, 2].map((n) => (
+            <option key={n} value={n}>
+              {n}×
+            </option>
+          ))}
+        </select>
+        <button
+          className="plain accent push"
+          onClick={() => go('review', clip.recording_id + '/' + clip.frame)}
+        >
+          定位 F {clip.frame}
+          <ArrowUpRight size={14} />
+        </button>
+        <button className="icon" aria-label="收起片段" onClick={close}>
+          <X size={16} />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Turn({ turn, tasks, rules, videos, go, refresh, notify, choose, activeClip, setActiveClip }) {
   const { answer: a, recording_id: vid } = turn;
   const video = videos.find((v) => v.id === vid);
   const [saving, setSaving] = useState(false);
@@ -100,11 +213,13 @@ function Turn({ turn, tasks, rules, videos, go, refresh, notify, choose }) {
         </span>
         ROUNDLAB
         <small>
-          {a.mode === 'rules'
-            ? '数据与规则'
-            : a.grounded || a.kind === 'progress'
-              ? 'AI 选帧 · 规则核对'
-              : 'AI 教练'}
+          {a.kind === 'preview'
+            ? '画面初筛'
+            : a.mode === 'rules'
+              ? '数据与规则'
+              : a.grounded || a.kind === 'progress'
+                ? 'AI 选帧 · 规则核对'
+                : 'AI 教练'}
           {a.rounds ? ' · ' + a.rounds + ' 轮 · ' + (a.elapsed_ms / 1000).toFixed(1) + ' 秒' : ''}
         </small>
       </div>
@@ -118,36 +233,73 @@ function Turn({ turn, tasks, rules, videos, go, refresh, notify, choose }) {
             </b>
             <ArrowUpRight size={17} />
           </button>
-          <div className="row reportNumbers">
-            <div>
-              <b>{score(a.report.score)}</b>
-              <small>决策合理率</small>
+          {a.report.scored > 0 && (
+            <div className="row reportNumbers">
+              <div>
+                <b>{score(a.report.score)}</b>
+                <small>决策合理率</small>
+              </div>
+              <div>
+                <b>
+                  {a.report.scored} / {a.report.total}
+                </b>
+                <small>已标注决策</small>
+              </div>
+              <div>
+                <b>{a.report.mistakes}</b>
+                <small>可改进</small>
+              </div>
             </div>
-            <div>
-              <b>
-                {a.report.scored} / {a.report.total}
-              </b>
-              <small>已标注决策</small>
-            </div>
-            <div>
-              <b>{a.report.mistakes}</b>
-              <small>可改进</small>
-            </div>
-          </div>
+          )}
           {stale && (
             <p className="warning">标记已更新。这份报告保留了提问时的统计，重新发送可查看新结果。</p>
           )}
-          {a.report.summary !== a.answer && <p>{a.report.summary}</p>}
-          <div className="row chips">
-            {a.evidence.map((e, i) => (
-              <button key={i} className="chip" onClick={() => jump(e.frame)}>
-                <Play size={12} />F {e.frame} · {rules.find((r) => r.id === e.rule_id)?.label}
-              </button>
-            ))}
-          </div>
+          {a.kind !== 'preview' && a.report.summary !== a.answer && <p>{a.report.summary}</p>}
+          {!a.clips?.length && (
+            <div className="row chips">
+              {a.evidence.map((e, i) => (
+                <button key={i} className="chip" onClick={() => jump(e.frame)}>
+                  <Play size={12} />F {e.frame} · {rules.find((r) => r.id === e.rule_id)?.label}
+                </button>
+              ))}
+            </div>
+          )}
           <button className="plain accent" onClick={() => go('review', vid)}>
             打开复盘台{!a.report.scored ? '标注决策' : ''} <ChevronRight size={14} />
           </button>
+        </div>
+      )}
+      {!!a.clips?.length && (
+        <div className="clipList">
+          {a.clips.map((clip, i) => {
+            const key = turn.id + '-' + i;
+            const opened = activeClip === key;
+            const changed =
+              !vid && videos.find((v) => v.id === clip.recording_id)?.revision !== clip.revision;
+            return (
+              <div key={key}>
+                <button
+                  className="clipEntry"
+                  aria-expanded={opened}
+                  onClick={() => setActiveClip(opened ? null : key)}
+                >
+                  <Play size={14} fill="currentColor" />
+                  <span>{time(clip.at, true)}</span>
+                  <span>
+                    {clip.label}
+                    {!vid && (
+                      <small>
+                        {clip.title}
+                        {changed ? ' · 标记已更新' : ''}
+                      </small>
+                    )}
+                  </span>
+                  <span>{opened ? '收起' : '播放原片'}</span>
+                </button>
+                {opened && <ClipPlayer clip={clip} go={go} close={() => setActiveClip(null)} />}
+              </div>
+            );
+          })}
         </div>
       )}
       {a.recordings?.map((v) => (
@@ -195,6 +347,7 @@ export default function ChatHome({ conversationId, go, videos, rules, tasks, ref
   const [drawer, setDrawer] = useState(false);
   const [loading, setLoading] = useState(!!conversationId);
   const [pending, setPending] = useState(null);
+  const [activeClip, setActiveClip] = useState(null);
   const [error, setError] = useState('');
   const [failed, setFailed] = useState(null);
   const input = useRef(null);
@@ -251,6 +404,7 @@ export default function ChatHome({ conversationId, go, videos, rules, tasks, ref
     if (!text || busy) return;
     setError('');
     setFailed(null);
+    setActiveClip(null);
     setDraft('');
     setDrawer(false);
     setPending({ text, status: video ? '正在读取录像…' : '教练正在思考…' });
@@ -281,6 +435,7 @@ export default function ChatHome({ conversationId, go, videos, rules, tasks, ref
       if (!active.current) return;
       if (!conversationId) go('home', cid);
       else {
+        if (!turn.recording_id) setAttachment(null);
         setTurns((prev) => [...prev, turn]);
         setSessions((prev) => [
           ...prev.filter((s) => s.id === cid),
@@ -297,6 +452,7 @@ export default function ChatHome({ conversationId, go, videos, rules, tasks, ref
     }
   }
   const suggestions = [
+    [Play, '今日复盘', '我今天有哪些问题？'],
     [Dumbbell, '制定训练计划', '我刚入门，帮我制定一份对空训练计划。'],
     [TrendingUp, '查询历史战绩', '看看我最近的战绩和决策合理率。'],
     [History, '查看训练进度', '我的训练进度怎么样？'],
@@ -368,7 +524,21 @@ export default function ChatHome({ conversationId, go, videos, rules, tasks, ref
           <div className="chatLog" role="log" ref={log}>
             <div className="chatWidth">
               {turns.map((turn) => (
-                <Turn key={turn.id} {...{ turn, tasks, rules, videos, go, refresh, notify, choose }} />
+                <Turn
+                  key={turn.id}
+                  {...{
+                    turn,
+                    tasks,
+                    rules,
+                    videos,
+                    go,
+                    refresh,
+                    notify,
+                    choose,
+                    activeClip,
+                    setActiveClip,
+                  }}
+                />
               ))}
               {pending && (
                 <div className="chatTurn">

@@ -5,7 +5,7 @@ import logging
 import shutil
 from contextlib import suppress
 
-from .coaching import summarize
+from .evidence import recording_report
 from .media import extract_events, inspect_video, prepare_playback
 from .storage import ROOT, connect_pool
 
@@ -72,7 +72,7 @@ async def process(pool, job):
                 report=$4,lease_until=NULL WHERE id=$1 AND attempt=$2 AND status='processing'""",
                 *key,
                 events,
-                summarize(events),
+                recording_report(events, meta),
             )
         if status == "UPDATE 0":
             shutil.rmtree(output, ignore_errors=True)

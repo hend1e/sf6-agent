@@ -630,6 +630,22 @@ main {
 .summary p {
   color: #e4e8dd;
 }
+.reviewHighlights {
+  display: grid;
+  margin: 10px 0;
+}
+.reviewHighlights button {
+  border-top: 1px solid #394130;
+  padding: 9px 0;
+  font-size: 12px;
+}
+.reviewHighlights span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
 .comparison .numbers {
   font: 700 28px 'Barlow Condensed';
   margin: 9px 0;

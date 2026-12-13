@@ -74,6 +74,41 @@ async def scenario():
             await player.post(path + "/chat", json={"quick": True, "question": "怎么练？"})
         ).status_code == 200
         assert (await admin.get(path + "/chat")).json() == []
+        # Upload the generated video through the ordinary file endpoint, without demo labels.
+        from app.storage import ROOT
+
+        uploaded = await player.post(
+            "videos/upload",
+            files={"file": ("match.mp4", (ROOT / vid / "original").read_bytes(), "video/mp4")},
+        )
+        uploaded_id = uploaded.raise_for_status().json()["video_id"]
+        await process(pool, await pool.fetchrow(CLAIM))
+        raw = (await player.get("videos/" + uploaded_id)).raise_for_status().json()
+        assert raw["status"] == "done" and raw["report"]["highlights"] and raw["report"]["score"] is None
+        question = {
+            "position": 1,
+            "conversation_id": str(uuid4()),
+            "recording_id": uploaded_id,
+            "question": "帮我复盘这局",
+        }
+        answer = (
+            (await player.post("conversations/messages", json=question))
+            .raise_for_status()
+            .json()["answer"]
+        )
+        assert (
+            answer["kind"] == "preview"
+            and answer["clips"]
+            and all(c["recording_id"] == uploaded_id for c in answer["clips"])
+        )
+        daily = {"position": 1, "conversation_id": str(uuid4()), "question": "今天有哪些问题？"}
+        daily_answer = (
+            (await player.post("conversations/messages", json=daily)).raise_for_status().json()["answer"]
+        )
+        assert {c["recording_id"] for c in daily_answer["clips"]} == {uploaded_id}
+        daily["conversation_id"] = str(uuid4())
+        assert (await admin.post("conversations/messages", json=daily)).json()["answer"]["clips"] == []
+        print("Unlabeled upload, daily selection and clip isolation passed")
         print("Conversation isolation, demo playback, exports, training and coaching passed")
 
         admin_list = (await admin.get("auth/accounts")).raise_for_status().json()

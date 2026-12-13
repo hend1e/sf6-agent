@@ -146,6 +146,7 @@ def extract_events(path, meta, poster, side="P1"):
                 "decision": "unknown",
                 "outcome": "unknown",
                 "source": "hud",
+                "bar_drop": round(amount, 4),
                 "note": f"疑似{'我方' if own else '对方'}血条下降，请回看前后动作。",
             }
         )

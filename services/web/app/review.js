@@ -287,6 +287,7 @@ export function ToolTrace({ answer, rules, video, seek }) {
   if (!answer.trace?.length) return null;
   const labelsById = Object.fromEntries(rules.map((r) => [r.id, r.label]));
   const names = {
+    select_highlights: '筛选画面变化',
     calculate_ev: '按已保存权重计算 EV',
     training_progress: '查询训练与复测',
     summarize_rules: '统计决策',
@@ -306,6 +307,13 @@ export function ToolTrace({ answer, rules, video, seek }) {
             <code>{tool}</code>
           </div>
           {result?.error && <span className="warning">{result.error}</span>}
+          {tool === 'select_highlights' &&
+            result.map((e) => (
+              <button key={e.frame} className="traceFrame row apart" onClick={() => seek(e.frame)}>
+                <span>{e.label}</span>
+                <span>F {e.frame}</span>
+              </button>
+            ))}
           {tool === 'summarize_rules' &&
             Array.isArray(result) &&
             result.map((g) => (
@@ -444,11 +452,13 @@ function Coach({ video, seek, rules, selected, train, tasks, go }) {
             {a.quoted_question && <small className="quote">追问 · {a.quoted_question}</small>}
             <div className="bubble">{q}</div>
             <small>
-              {a.mode === 'rules'
-                ? '规则分析'
-                : a.kind === 'progress' || a.grounded
-                  ? 'AI 选帧 · 规则核对'
-                  : 'AI 教练'}
+              {a.kind === 'preview'
+                ? '画面初筛'
+                : a.mode === 'rules'
+                  ? '规则分析'
+                  : a.kind === 'progress' || a.grounded
+                    ? 'AI 选帧 · 规则核对'
+                    : 'AI 教练'}
               {a.rounds ? ` · ${a.rounds} 轮 · ${(a.elapsed_ms / 1000).toFixed(1)} 秒` : ''}
             </small>
             {a.fallback_reason && <small className="warning">{a.fallback_reason}，已用规则分析。</small>}
@@ -590,24 +600,47 @@ function Diagnosis({ video, seek, train, tasks, go, editEvent }) {
           {!c.after.scored && <p>请在下方片段中标注「{c.label}」，或播放到对应位置后添加标记。</p>}
         </section>
       )}
-      <div className="row statline">
-        {[
-          [score(report.score), '决策合理率'],
-          [report.scored, '已判断'],
-          [report.mistakes, '可改进'],
-        ].map(([n, l]) => (
-          <div key={l}>
-            <strong>{n}</strong>
-            <small>{l}</small>
-          </div>
-        ))}
-      </div>
+      {report.scored > 0 && (
+        <div className="row statline">
+          {[
+            [score(report.score), '决策合理率'],
+            [report.scored, '已判断'],
+            [report.mistakes, '可改进'],
+          ].map(([n, l]) => (
+            <div key={l}>
+              <strong>{n}</strong>
+              <small>{l}</small>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="summary">
         <div className="row">
           <Zap size={17} fill="currentColor" />
-          <b>本局重点</b>
+          <b>{report.scored ? '本局重点' : '画面初筛'}</b>
         </div>
         <p>{report.summary}</p>
+        {!!report.highlights?.length && (
+          <div className="reviewHighlights">
+            {report.highlights.map((e) => (
+              <button
+                key={e.frame}
+                className="row apart"
+                onClick={() =>
+                  seek(
+                    e.frame,
+                    video.events.findIndex((v) => v.frame === e.frame && v.rule_id === e.rule_id),
+                  )
+                }
+              >
+                <span>
+                  <Play size={12} /> {time(e.frame / video.meta.fps, true)}
+                </span>
+                {e.label}
+              </button>
+            ))}
+          </div>
+        )}
         {!!report.total && report.scored < report.total && (
           <button
             className="plain accent"
@@ -617,10 +650,12 @@ function Diagnosis({ video, seek, train, tasks, go, editEvent }) {
           </button>
         )}
       </div>
-      <div className="row apart">
-        <h3>训练建议</h3>
-        <small>按可改进次数排序</small>
-      </div>
+      {!!report.total && (
+        <div className="row apart">
+          <h3>{report.scored ? '训练建议' : '回看建议'}</h3>
+          <small>{report.scored ? '按可改进次数排序' : '待确认片段'}</small>
+        </div>
+      )}
       {report.groups.map((g, i) => {
         const task = tasks.find((t) => t.recording_id === video.id && t.rule_id === g.rule_id);
         return (

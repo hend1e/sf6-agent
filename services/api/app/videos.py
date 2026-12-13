@@ -8,8 +8,9 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .coaching import RULES, comparison, metric, summarize
+from .coaching import RULES, comparison, metric
 from .demo import examples, make_demo
+from .evidence import recording_report
 from .expected_value import Simulation, calculate
 from .review import Event
 from .storage import ROOT
@@ -35,6 +36,7 @@ class Mark(Event):
     note: str = Field(default="", max_length=250)
     source: Literal["motion", "manual", "demo", "hud"] = "manual"
     motion: float | None = Field(default=None, ge=0, le=255)
+    bar_drop: float | None = Field(default=None, ge=0, le=1)
 
 
 class Edit(BaseModel):
@@ -212,6 +214,8 @@ async def recording_detail(pool, recording_id, owner_id):
     row = dict(await get_recording(pool, recording_id, owner_id))
     for key in ["content_hash", "lease_until", "attempt"]:
         row.pop(key)
+    if row["status"] == "done" and "highlights" not in row["report"]:
+        row["report"] = recording_report(row["events"], row["meta"])
     if row["status"] == "done" and row["parent_task"]:
         task = await pool.fetchrow("SELECT * FROM training WHERE id=$1", row["parent_task"])
         row["comparison"] = comparison(task["baseline"], row["events"], task["rule_id"])
@@ -311,6 +315,7 @@ async def edit(request: Request, recording_id: UUID, update: Edit):
             if item not in row["events"]:
                 item["source"] = "manual"
                 item.pop("motion", None)
+                item.pop("bar_drop", None)
             events.append(item)
         if events != row["events"]:
             await store_events(conn, row, events)
@@ -332,7 +337,7 @@ async def store_events(conn, row, events):
                           WHERE id=$1""",
         recording_id,
         events,
-        summarize(events),
+        recording_report(events, row["meta"]),
     )
     # Keep the baseline aligned with corrections until the first retest finishes.
     plans = await conn.fetch(

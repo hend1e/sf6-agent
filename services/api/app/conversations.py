@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .agent import coach_model
 from .coaching import RULES, metric, requested_rule
+from .evidence import asks_daily, clip_for, daily_report, recording_report
 from .videos import get_recording
 
 router = APIRouter(prefix="/api/v1/conversations")
@@ -213,6 +214,9 @@ def check_position(existing, message):
 
 
 async def respond(pool, generation, message, review_video, owner_id):
+    daily = asks_daily(message.question)
+    if daily:
+        message = message.model_copy(update={"recording_id": None})
     cid = message.conversation_id
     recent = await pool.fetch(
         """SELECT t.*,answer->>'answer' AS reply FROM conversation_turns t
@@ -236,11 +240,23 @@ async def respond(pool, generation, message, review_video, owner_id):
             :2
         ]
         answer = await review_video(row, context)
-        answer["report"] = {
-            k: row["report"][k] for k in ("scored", "total", "score", "mistakes", "summary")
-        }
+        report = row["report"]
+        if "highlights" not in report:
+            report = recording_report(row["events"], row["meta"])
+        answer["report"] = {k: report[k] for k in ("scored", "total", "score", "mistakes", "summary")}
+        by_ref = {(e["frame"], e["rule_id"]): e for e in row["events"]}
+        answer["clips"] = [clip_for(row, by_ref[e["frame"], e["rule_id"]]) for e in answer["evidence"]]
         answer["title"] = row["title"]
         answer["source"] = row["source"]
+    elif daily:
+        rows = await pool.fetch(
+            """SELECT id,title,revision,meta,report,events FROM recordings
+            WHERE owner_id=$1 AND source='upload' AND archived_at IS NULL AND status='done'
+            AND created_at >= (date_trunc('day',now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai')
+            AND created_at <= now() ORDER BY created_at DESC""",
+            owner_id,
+        )
+        answer = daily_report(rows)
     elif asks_history(question):
         answer = await history_answer(pool, question, owner_id)
     elif any(
