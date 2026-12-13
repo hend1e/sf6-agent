@@ -436,7 +436,7 @@ function Coach({ video, seek, rules, selected, train, tasks, go }) {
           value={quick ? 'rules' : 'auto'}
           onChange={(e) => setQuick(e.target.value === 'rules')}
         >
-          <option value="auto">自动 · Qwen</option>
+          <option value="auto">自动 · DeepSeek Flash</option>
           <option value="rules">快速 · 规则</option>
         </select>
       </div>
@@ -458,7 +458,7 @@ function Coach({ video, seek, rules, selected, train, tasks, go }) {
                   ? '规则分析'
                   : a.kind === 'progress' || a.grounded
                     ? 'AI 选帧 · 规则核对'
-                    : 'AI 教练'}
+                    : 'DeepSeek Flash 教练'}
               {a.rounds ? ` · ${a.rounds} 轮 · ${(a.elapsed_ms / 1000).toFixed(1)} 秒` : ''}
             </small>
             {a.fallback_reason && <small className="warning">{a.fallback_reason}，已用规则分析。</small>}

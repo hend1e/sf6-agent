@@ -219,7 +219,7 @@ function Turn({ turn, tasks, rules, videos, go, refresh, notify, choose, activeC
               ? '数据与规则'
               : a.grounded || a.kind === 'progress'
                 ? 'AI 选帧 · 规则核对'
-                : 'AI 教练'}
+                : 'DeepSeek Flash 教练'}
           {a.rounds ? ' · ' + a.rounds + ' 轮 · ' + (a.elapsed_ms / 1000).toFixed(1) + ' 秒' : ''}
         </small>
       </div>
