@@ -22,6 +22,7 @@ from app.evidence import (
 from app.expected_value import Simulation, calculate
 from app.review import ReviewRequest
 from app.training import progress_answer
+from app.videos import MAX_BYTES
 
 GOOD = {"rule_id": "anti_air", "frame": 68, "decision": "good", "outcome": "failure"}
 BAD = {"rule_id": "anti_air", "frame": 270, "decision": "mistake", "outcome": "success"}
@@ -29,6 +30,9 @@ UNKNOWN = {**GOOD, "frame": 320, "decision": "unknown"}
 
 
 class Scoring(unittest.TestCase):
+    def test_upload_limit_is_five_gibibytes(self):
+        self.assertEqual(MAX_BYTES, 5 * 1024**3)
+
     def test_decision_and_outcome_are_independent(self):
         result = metric([GOOD, BAD, UNKNOWN])
         self.assertEqual((result["score"], result["scored"], result["successes"]), (50, 2, 1))

@@ -32,7 +32,7 @@ export function upload(data, onProgress) {
     xhr.onerror = () => reject(new Error('连接中断，请重新上传'));
     xhr.onload = () => {
       if (xhr.status === 401) window.dispatchEvent(new Event('roundlab-expired'));
-      if (xhr.status === 413) reject(new Error('录像不能超过 2 GB'));
+      if (xhr.status === 413) reject(new Error('录像不能超过 5 GiB'));
       else if (xhr.status >= 400) reject(new Error(message(xhr.response || {})));
       else resolve(xhr.response);
     };

@@ -59,9 +59,9 @@ export function UploadDialog({ close, task, opened }) {
   function choose(selected) {
     if (!selected || busy) return;
     setError('');
-    if (selected.size > 2147483648 || !selected.size) {
+    if (selected.size > 5 * 1024 ** 3 || !selected.size) {
       setFile(null);
-      setError('请选择 2 GB 以内的有效视频');
+      setError('请选择 5 GiB 以内的有效视频');
       return;
     }
     setFile(selected);
@@ -123,7 +123,7 @@ export function UploadDialog({ close, task, opened }) {
             <small>
               {file
                 ? `${(file.size / 1048576).toFixed(1)} MB · 点击更换`
-                : 'MP4 / MOV / MKV / WebM · 最长 30 分钟 · 最大 2 GB'}
+                : 'MP4 / MOV / MKV / WebM · 最长 30 分钟 · 最大 5 GiB'}
             </small>
           </label>
           <label>

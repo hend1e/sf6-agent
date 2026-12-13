@@ -17,7 +17,7 @@ from .storage import ROOT
 from .training import training_snapshot
 
 router = APIRouter(prefix="/api/v1")
-MAX_BYTES = 2 * 1024**3
+MAX_BYTES = 5 * 1024**3
 MatchResult = Literal["win", "loss", "draw", "unknown"]
 
 
@@ -116,13 +116,13 @@ async def enqueue(pool, owner_id, match, file=None):
             fingerprint = None
         else:
             if file.size and file.size > MAX_BYTES:
-                raise HTTPException(413, "录像不能超过 2 GB")
+                raise HTTPException(413, "录像不能超过 5 GiB")
             size = 0
             with path.open("wb") as output:
                 while data := await file.read(1024 * 1024):
                     size += len(data)
                     if size > MAX_BYTES:
-                        raise HTTPException(413, "录像不能超过 2 GB")
+                        raise HTTPException(413, "录像不能超过 5 GiB")
                     digest.update(data)
                     await asyncio.to_thread(output.write, data)
             if not size:
