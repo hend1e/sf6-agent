@@ -1,0 +1,149 @@
+.signIn {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  width: 100%;
+  background: radial-gradient(ellipse at 50% 20%, #20251b, transparent 51%), var(--bg);
+  padding: 24px 16px;
+}
+.loginPanel {
+  width: min(100%, 410px);
+  border: 1px solid #35383c;
+  border-radius: 20px;
+  background: #191b1ef7;
+  padding: 34px;
+  box-shadow: 0 24px 80px #0004;
+}
+.loginPanel .logo {
+  margin-bottom: 32px;
+}
+.loginPanel h1 {
+  font-size: 26px;
+}
+.loginPanel > p {
+  margin: 6px 0 24px;
+}
+.loginPanel form,
+.loginPanel label {
+  display: grid;
+  gap: 18px;
+}
+.loginPanel label {
+  font-size: 13px;
+  color: #d4d6da;
+  gap: 7px;
+}
+.loginPanel input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: #111215;
+  border: 1px solid #3d4045;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+.loginPanel .passwordBox {
+  position: relative;
+}
+.passwordBox input {
+  padding-right: 46px;
+}
+.passwordBox .icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.authSwitch {
+  margin-top: 22px;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--sub);
+}
+.bar .accountButton {
+  margin-left: calc(12px - clamp(34px, 6vw, 104px));
+  background: #24262b;
+  border: 1px solid #35373c;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.accountButton span {
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accountLine {
+  margin: 15px 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.accountLine small {
+  display: block;
+}
+.accountLine .accent {
+  flex-shrink: 0;
+}
+.accounts {
+  max-height: 46vh;
+  overflow: auto;
+}
+.accounts h3 {
+  margin-top: 24px;
+}
+.accounts > p {
+  padding-top: 14px;
+}
+@media (max-width: 1100px) {
+  .bar .accountButton span {
+    display: none;
+  }
+  .bar .accountButton {
+    margin-left: 0;
+    padding: 9px;
+  }
+  .bar.row {
+    gap: 14px;
+  }
+  .bar nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 760px) {
+  .bar nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 660px) {
+  .bar.row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 8px;
+  }
+  .bar .accountButton {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .bar nav {
+    gap: 0;
+  }
+  .loginPanel {
+    padding: 26px 22px;
+  }
+  .loginPanel input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 360px) {
+  .bar.row {
+    gap: 0 5px;
+  }
+  .bar .logo {
+    font-size: 21px;
+  }
+  .bar .topupload {
+    padding: 9px;
+  }
+}

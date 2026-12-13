@@ -1,0 +1,219 @@
+{
+  "version": "ev_v0.1",
+  "tie_margin": 80,
+  "scenarios": {
+    "wakeup": {
+      "label": "起身猜拳",
+      "weights": {
+        "meaty": 45,
+        "throw": 30,
+        "shimmy": 15,
+        "delayed_meaty": 6,
+        "whiff_punish": 4
+      },
+      "payoffs": {
+        "block": {
+          "meaty": 0,
+          "throw": -1200,
+          "shimmy": 0,
+          "delayed_meaty": 0,
+          "whiff_punish": -1500
+        },
+        "3f": {
+          "meaty": 1500,
+          "throw": -1200,
+          "shimmy": -800,
+          "delayed_meaty": -1600,
+          "whiff_punish": 0
+        },
+        "backdash": {
+          "meaty": 0,
+          "throw": -1200,
+          "shimmy": 0,
+          "delayed_meaty": -1800,
+          "whiff_punish": 0
+        },
+        "delay_tech": {
+          "meaty": -1900,
+          "throw": 0,
+          "shimmy": 0,
+          "delayed_meaty": -2000,
+          "whiff_punish": 0
+        },
+        "reversal": {
+          "meaty": 2000,
+          "throw": -1200,
+          "shimmy": -2400,
+          "delayed_meaty": -2200,
+          "whiff_punish": -2000
+        },
+        "forward_jump": {
+          "meaty": -2000,
+          "throw": 0,
+          "shimmy": -1500,
+          "delayed_meaty": -2200,
+          "whiff_punish": 0
+        }
+      }
+    },
+    "corner_defense": {
+      "label": "墙角防守",
+      "weights": {
+        "meaty": 35,
+        "throw": 25,
+        "drive_impact": 15,
+        "shimmy": 15,
+        "frame_trap": 10
+      },
+      "payoffs": {
+        "block": {
+          "meaty": 0,
+          "throw": -1200,
+          "drive_impact": -1800,
+          "shimmy": 0,
+          "frame_trap": 0
+        },
+        "3f": {
+          "meaty": 1500,
+          "throw": -1200,
+          "drive_impact": -2000,
+          "shimmy": -800,
+          "frame_trap": -1800
+        },
+        "jump_out": {
+          "meaty": -2000,
+          "throw": 0,
+          "drive_impact": -2400,
+          "shimmy": -1500,
+          "frame_trap": -2000
+        },
+        "drive_reversal": {
+          "meaty": 1800,
+          "throw": -1200,
+          "drive_impact": 0,
+          "shimmy": -2200,
+          "frame_trap": -2000
+        },
+        "punish": {
+          "meaty": 0,
+          "throw": 0,
+          "drive_impact": -1800,
+          "shimmy": 1200,
+          "frame_trap": 0
+        }
+      }
+    },
+    "jump_in": {
+      "label": "跳入对抗",
+      "weights": {
+        "jump_attack": 70,
+        "empty_jump_throw": 20,
+        "jump_back": 10
+      },
+      "payoffs": {
+        "anti_air": {
+          "jump_attack": 1800,
+          "empty_jump_throw": -1200,
+          "jump_back": 0
+        },
+        "block": {
+          "jump_attack": 0,
+          "empty_jump_throw": -1200,
+          "jump_back": 0
+        },
+        "backdash": {
+          "jump_attack": -1500,
+          "empty_jump_throw": 0,
+          "jump_back": 0
+        },
+        "dp": {
+          "jump_attack": 2000,
+          "empty_jump_throw": -1400,
+          "jump_back": -2400
+        }
+      }
+    },
+    "drive_rush_defense": {
+      "label": "DR 突进防守",
+      "weights": {
+        "dr_strike": 45,
+        "dr_throw": 30,
+        "dr_low": 15,
+        "dr_overhead": 10
+      },
+      "payoffs": {
+        "block": {
+          "dr_strike": 0,
+          "dr_throw": -1200,
+          "dr_low": 0,
+          "dr_overhead": 0
+        },
+        "3f": {
+          "dr_strike": 1500,
+          "dr_throw": -1200,
+          "dr_low": -1800,
+          "dr_overhead": -1800
+        },
+        "drive_reversal": {
+          "dr_strike": 2000,
+          "dr_throw": -1200,
+          "dr_low": 1800,
+          "dr_overhead": 1800
+        },
+        "backdash": {
+          "dr_strike": -1500,
+          "dr_throw": 0,
+          "dr_low": -1200,
+          "dr_overhead": -1200
+        },
+        "parry": {
+          "dr_strike": 0,
+          "dr_throw": -1200,
+          "dr_low": 0,
+          "dr_overhead": 0
+        }
+      }
+    },
+    "post_knockdown_pressure": {
+      "label": "倒地起身压制",
+      "weights": {
+        "meaty": 50,
+        "throw": 28,
+        "shimmy": 14,
+        "safe_jump": 8
+      },
+      "payoffs": {
+        "quick_rise": {
+          "meaty": -1200,
+          "throw": -1200,
+          "shimmy": 0,
+          "safe_jump": -1500
+        },
+        "back_rise": {
+          "meaty": -1000,
+          "throw": -1200,
+          "shimmy": 0,
+          "safe_jump": -1200
+        },
+        "no_rise": {
+          "meaty": 0,
+          "throw": 0,
+          "shimmy": 0,
+          "safe_jump": -800
+        },
+        "block": {
+          "meaty": 0,
+          "throw": -1200,
+          "shimmy": 0,
+          "safe_jump": -1500
+        },
+        "reversal": {
+          "meaty": 2000,
+          "throw": -1200,
+          "shimmy": -2400,
+          "safe_jump": -2000
+        }
+      }
+    }
+  }
+}

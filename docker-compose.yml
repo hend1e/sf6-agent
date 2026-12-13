@@ -1,0 +1,85 @@
+name: sf6-agent
+
+x-backend: &backend
+  image: sf6-agent-api
+  build: ./services/api
+  restart: unless-stopped
+  volumes:
+    - recordings:/recordings
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-sf6}:${POSTGRES_PASSWORD:-sf6dev}@postgres:5432/${POSTGRES_DB:-sf6coach}}
+    RECORDINGS: /recordings
+    PYTHONUNBUFFERED: '1'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sf6coach}
+      POSTGRES_USER: ${POSTGRES_USER:-sf6}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sf6dev}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *backend
+    profiles: [agent, sf6, web]
+    environment:
+      <<: *app-env
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-${DEEPSEEK_API_KEY:-}}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:1.7b}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      timeout: 5s
+      interval: 8s
+      retries: 10
+
+  worker:
+    <<: *backend
+    profiles: [sf6, web, agent]
+    command: [python, -m, app.worker]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    profiles: [web, sf6]
+    build: ./services/web
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  ollama:
+    profiles: [local]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_KEEP_ALIVE: 15m
+    volumes:
+      - models:/root/.ollama
+
+volumes:
+  pgdata:
+  recordings:
+  models:
